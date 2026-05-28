@@ -1,0 +1,1415 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>KSMS 미로 탈출 10단계</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts - Inter & Noto Sans KR -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;900&family=Noto+Sans+KR:wght@300;400;500;700;900&display=swap" rel="stylesheet">
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Three.js Library -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'Noto Sans KR', 'sans-serif'],
+                    },
+                    colors: {
+                        apple: {
+                            gray: '#8e8e93',
+                            lightGray: '#f2f2f7',
+                            darkBg: '#09090b',
+                            accent: '#007aff',
+                            success: '#34c759'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        html, body {
+            width: 100%;
+            height: 100%;
+            margin: 0;
+            padding: 0;
+        }
+        body {
+            font-family: 'Inter', 'Noto Sans KR', sans-serif;
+            user-select: none;
+            -webkit-user-select: none;
+            touch-action: none;
+            overflow: hidden;
+            background-color: #09090b;
+        }
+        /* Apple-style Premium Glassmorphism */
+        .glass-panel {
+            background: rgba(22, 22, 24, 0.75);
+            backdrop-filter: blur(24px);
+            -webkit-backdrop-filter: blur(24px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+        }
+        .glass-button {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        .glass-button:active {
+            transform: scale(0.96);
+            background: rgba(255, 255, 255, 0.12);
+        }
+        ::-webkit-scrollbar {
+            display: none;
+        }
+
+        /* 전체화면 모드 시 브라우저 기본 CSS를 무시하고 무조건 중앙 정렬 보정 */
+        body:fullscreen {
+            display: flex !important;
+            align-items: center !important;
+            justify-content: center !important;
+            background-color: #09090b !important;
+            width: 100vw !important;
+            height: 100vh !important;
+            margin: 0 !important;
+            padding: 0 !important;
+            overflow: hidden !important;
+        }
+        body:-webkit-full-screen {
+            display: flex !important;
+            align-items: center !important;
+            justify-content: center !important;
+            background-color: #09090b !important;
+            width: 100vw !important;
+            height: 100vh !important;
+            margin: 0 !important;
+            padding: 0 !important;
+            overflow: hidden !important;
+        }
+        body:-moz-full-screen {
+            display: flex !important;
+            align-items: center !important;
+            justify-content: center !important;
+            background-color: #09090b !important;
+            width: 100vw !important;
+            height: 100vh !important;
+            margin: 0 !important;
+            padding: 0 !important;
+            overflow: hidden !important;
+        }
+    </style>
+</head>
+<body class="text-white h-[100dvh] flex items-center justify-center p-0 select-none bg-apple-darkBg">
+
+    <!-- Main Game Canvas Container (가로세로 16:9 비율 유지를 위해 JS에서 크기가 완벽 제어됨, 스크롤 유발 차단) -->
+    <main id="mainCaptureArea" class="relative rounded-3xl overflow-hidden glass-panel flex items-center justify-center shadow-2xl transition-shadow duration-300">
+        
+        <!-- Game Area Container -->
+        <div id="gameContainer" class="w-full h-full relative cursor-pointer">
+            <canvas id="canvas2D" class="absolute inset-0 w-full h-full hidden"></canvas>
+            <div id="canvas3DContainer" class="absolute inset-0 w-full h-full"></div>
+        </div>
+
+        <!-- 오버레이형 인게임 헤더 타이틀 (좌측 상단 HUD) - 전환기 높이(h-10)와 맞춤 -->
+        <div class="absolute top-4 left-6 z-10 h-10 flex items-center gap-2 select-none pointer-events-none bg-black/40 backdrop-blur-md px-4 rounded-full border border-white/5">
+            <div class="w-5 h-5 rounded-full bg-gradient-to-tr from-blue-600 to-indigo-500 flex items-center justify-center shadow-lg shadow-blue-500/20">
+                <i class="fa-solid fa-compass text-[10px] text-white"></i>
+            </div>
+            <div class="flex items-center gap-2">
+                <h1 class="text-xs font-black tracking-tight bg-gradient-to-r from-white via-zinc-200 to-zinc-400 bg-clip-text text-transparent">KSMS 미로 탈출 10단계</h1>
+                <span class="w-1 h-1 rounded-full bg-zinc-600"></span>
+                <span class="text-[10px] font-black tracking-wider text-apple-accent" id="currentLevelDisplay">1단계</span>
+            </div>
+        </div>
+
+        <!-- Mode Toggle Overlay (중앙 상단) - 기준 높이 h-10 -->
+        <div class="absolute top-4 left-1/2 -translate-x-1/2 h-10 glass-panel p-1 rounded-full flex items-center gap-1 z-10 shadow-lg">
+            <button id="btnView3D" class="h-full px-5 rounded-full text-xs font-bold tracking-wide transition-all duration-300 bg-white text-black shadow-md flex items-center justify-center">
+                <i class="fa-solid fa-cube mr-1.5 text-sm"></i>3D VR
+            </button>
+            <button id="btnView2D" class="h-full px-5 rounded-full text-xs font-bold tracking-wide text-zinc-400 hover:text-white transition-all duration-300 flex items-center justify-center">
+                <i class="fa-solid fa-map mr-1.5 text-sm"></i>2D Map
+            </button>
+        </div>
+
+        <!-- 우측 상단 HUD 패널 (힌트 버튼, 시간 표시, 전체화면 버튼 배치) - 세로 높이 h-10 일치화 -->
+        <div class="absolute top-4 right-6 z-10 flex items-center gap-2 select-none">
+            <!-- 힌트 버튼 구조 간소화: 뱃지(1/1) 표시 요소를 제거하여 심플하게 '힌트(5초)'로 변경 -->
+            <button id="btnHint" class="glass-panel h-10 px-4 rounded-full flex items-center gap-1.5 text-zinc-300 hover:text-white hover:bg-white/10 active:scale-95 transition-all text-xs font-bold shadow-lg">
+                <i class="fa-regular fa-lightbulb text-yellow-400 text-sm animate-pulse"></i>
+                <span>힌트(5초)</span>
+            </button>
+
+            <!-- 오버레이형 인게임 시간표시 - 텍스트 및 프레임 확대, hh:mm:ss 적용 -->
+            <div class="glass-panel h-10 px-4 rounded-full flex items-center gap-2 shadow-lg">
+                <i class="fa-regular fa-clock text-zinc-400 text-sm"></i>
+                <span class="font-mono font-black text-zinc-100 min-w-[70px] text-center text-sm md:text-base tracking-wide" id="timerDisplay">00:00:00</span>
+            </div>
+
+            <!-- 시간표시 버튼 오른쪽에 '전체화면' 전환 버튼 추가 -->
+            <button id="btnFullscreen" class="glass-panel h-10 w-10 rounded-full flex items-center justify-center text-zinc-400 hover:text-white hover:bg-white/10 active:scale-95 transition-all shadow-lg" title="전체화면 전환">
+                <i class="fa-solid fa-expand text-sm"></i>
+            </button>
+        </div>
+
+        <!-- 키보드 배치 형태의 역T자(Inverted-T) 방향키 (기존 대비 1.5배 확대 및 정교한 그리드 구성) -->
+        <div id="virtualDpad" class="absolute bottom-6 left-6 grid grid-cols-3 gap-2.5 z-30 transition-all duration-300 select-none">
+            <!-- 첫 번째 줄 (스페이서, Up, 스페이서) -->
+            <div></div>
+            <button data-dir="up" class="w-[72px] h-[72px] rounded-2xl bg-white/10 backdrop-blur-md border border-white/10 flex items-center justify-center text-white/50 active:bg-white/30 active:text-white transition-all shadow-lg">
+                <i class="fa-solid fa-chevron-up text-xl"></i>
+            </button>
+            <div></div>
+            
+            <!-- 두 번째 줄 (Left, Down, Right) -->
+            <button data-dir="left" class="w-[72px] h-[72px] rounded-2xl bg-white/10 backdrop-blur-md border border-white/10 flex items-center justify-center text-white/50 active:bg-white/30 active:text-white transition-all shadow-lg">
+                <i class="fa-solid fa-chevron-left text-xl"></i>
+            </button>
+            <button data-dir="down" class="w-[72px] h-[72px] rounded-2xl bg-white/10 backdrop-blur-md border border-white/10 flex items-center justify-center text-white/50 active:bg-white/30 active:text-white transition-all shadow-lg">
+                <i class="fa-solid fa-chevron-down text-xl"></i>
+            </button>
+            <button data-dir="right" class="w-[72px] h-[72px] rounded-2xl bg-white/10 backdrop-blur-md border border-white/10 flex items-center justify-center text-white/50 active:bg-white/30 active:text-white transition-all shadow-lg">
+                <i class="fa-solid fa-chevron-right text-xl"></i>
+            </button>
+        </div>
+
+        <!-- 단계 시작 알림용 풀 스크린 팝업 (2초간 표시) -->
+        <div id="stagePopupOverlay" class="absolute inset-0 bg-black/80 backdrop-blur-md flex flex-col items-center justify-center z-40 hidden transition-opacity duration-300 pointer-events-none">
+            <div class="text-center animate-bounce">
+                <span class="text-xs font-bold tracking-widest text-apple-accent uppercase block mb-1">STORY MODE</span>
+                <h1 class="text-4xl md:text-6xl font-black tracking-tight" id="stagePopupTitle">1 단계</h1>
+                <p class="text-xs text-zinc-400 mt-2">잠시 후 게임이 시작됩니다...</p>
+            </div>
+        </div>
+
+        <!-- [요청 반영] Center Guide Overlay (이름입력창과 시작 버튼만 남기고 모두 삭제 및 주황색 제목을 상단에 크게 고정) -->
+        <div id="tutorialOverlay" class="absolute inset-0 bg-black/85 backdrop-blur-md flex flex-col items-center justify-center p-4 text-center z-20 transition-all duration-500">
+            <!-- 주황색의 직관적이고 커다란 헤더 타이틀 -->
+            <h1 class="text-3xl md:text-4xl font-black text-orange-500 mb-6 tracking-tight drop-shadow-[0_4px_12px_rgba(251,146,60,0.2)] animate-pulse">
+                KSMS 미로 탈출 10단계
+            </h1>
+            
+            <div class="glass-panel w-full max-w-md p-6 rounded-3xl flex flex-col items-center shadow-2xl">
+                <!-- 사용자 이름 입력 폼 -->
+                <div class="w-full max-w-xs mb-5 relative">
+                    <input type="text" id="usernameInput" placeholder="이름을 입력하세요" 
+                           class="w-full px-4 py-2.5 rounded-xl bg-white/5 border border-white/10 text-white text-center text-sm placeholder-zinc-500 focus:outline-none focus:border-apple-accent focus:ring-1 focus:ring-apple-accent transition-all">
+                    <div id="inputWarning" class="absolute -bottom-5 left-0 right-0 text-[10px] text-red-400 font-semibold hidden">
+                        이름을 꼭 입력해야 합니다.
+                    </div>
+                </div>
+
+                <button id="btnStartGame" class="w-full max-w-xs py-3 rounded-full bg-white text-black font-semibold text-sm hover:scale-105 active:scale-95 transition-all duration-200 shadow-lg shadow-white/10">
+                    시작하기
+                </button>
+            </div>
+        </div>
+
+        <!-- 성공 결과창 모달 크기 30% 축소 (w-full max-w-md 단일 글래스 팝업 카드로 재설계) -->
+        <div id="successOverlay" class="absolute inset-0 bg-black/85 backdrop-blur-md flex items-center justify-center p-4 text-center z-20 hidden opacity-0 transition-all duration-500">
+            <div class="glass-panel w-full max-w-md p-6 rounded-3xl flex flex-col items-center shadow-2xl">
+                <div class="w-14 h-14 rounded-full bg-apple-success/10 border border-apple-success/25 flex items-center justify-center mb-3 text-apple-success text-2xl shadow-xl animate-pulse">
+                    <i class="fa-solid fa-trophy animate-bounce"></i>
+                </div>
+                <!-- 성공 타이틀 문구를 'X단계 미로 탈출!' 로 동적 변경하도록 구성 -->
+                <h2 class="text-xl md:text-2xl font-black mb-4 tracking-tight text-white" id="successTitle">1단계 미로 탈출!</h2>
+                
+                <!-- 핵심 통계 판넬 (축소형 레이아웃) -->
+                <div class="w-full bg-white/5 border border-white/10 p-4 rounded-2xl mb-5 text-left space-y-2.5 text-xs md:text-sm">
+                    <div class="flex justify-between items-center border-b border-white/5 pb-2">
+                        <span class="text-zinc-400">도전자</span>
+                        <span class="font-bold text-white text-right" id="resultName">홍길동</span>
+                    </div>
+                    <!-- '완료 단계' 표시 행 요소를 깔끔하게 완전히 삭제 처리 -->
+                    <div class="flex justify-between items-center pb-0.5">
+                        <span class="text-zinc-400">탈출 기록</span>
+                        <!-- 탈출 기록 시간을 빨간색(text-red-500)으로 표시 -->
+                        <span class="font-bold font-mono text-red-500 text-right text-sm md:text-base" id="resultTime">00:00:15</span>
+                    </div>
+                </div>
+
+                <!-- 이미지 저장, 이미지 보기, 다시 하기, 다음 단계 버튼 그룹 -->
+                <div class="flex flex-col gap-2.5 justify-center items-center w-full">
+                    <!-- 첫 번째 줄: 이미지 저장 (파란색), 이미지 보기 (초록색) -->
+                    <div class="flex gap-2.5 justify-center w-full">
+                        <button id="btnSaveImage" class="flex-1 px-4 py-2.5 rounded-full bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs hover:scale-105 active:scale-95 transition-all duration-200 shadow-md">
+                            <i class="fa-solid fa-download mr-1"></i>이미지 저장
+                        </button>
+                        <button id="btnViewImage" class="flex-1 px-4 py-2.5 rounded-full bg-apple-success hover:bg-green-600 text-white font-bold text-xs hover:scale-105 active:scale-95 transition-all duration-200 shadow-md">
+                            <i class="fa-solid fa-image mr-1"></i>이미지 보기
+                        </button>
+                    </div>
+                    <!-- 두 번째 줄: 다시하기 (흰색), 다음 단계 (노란색) -->
+                    <div class="flex gap-2.5 justify-center w-full">
+                        <button id="btnRestart" class="flex-1 px-4 py-2.5 rounded-full bg-white text-black font-bold text-xs hover:bg-zinc-100 hover:scale-105 active:scale-95 transition-all duration-200 shadow-md">
+                            다시 하기
+                        </button>
+                        <button id="btnNextLevel" class="flex-1 px-4 py-2.5 rounded-full bg-yellow-400 hover:bg-yellow-500 text-black font-bold text-xs hover:scale-105 active:scale-95 transition-all duration-200 shadow-md">
+                            다음 단계 진행
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        // --- Web Audio API 기반 효과음 합성엔진 ---
+        const SoundEffect = {
+            ctx: null,
+            init() {
+                if (!this.ctx) {
+                    this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+                }
+            },
+            playStep() {
+                this.init();
+                if (this.ctx.state === 'suspended') this.ctx.resume();
+                
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(130, this.ctx.currentTime);
+                osc.frequency.exponentialRampToValueAtTime(45, this.ctx.currentTime + 0.08);
+                
+                gain.gain.setValueAtTime(0.12, this.ctx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.01, this.ctx.currentTime + 0.08);
+                
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start();
+                osc.stop(this.ctx.currentTime + 0.08);
+            },
+            playSuccess() {
+                this.init();
+                if (this.ctx.state === 'suspended') this.ctx.resume();
+                
+                const now = this.ctx.currentTime;
+                const playTone = (freq, start, duration) => {
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(freq, now + start);
+                    gain.gain.setValueAtTime(0.12, now + start);
+                    gain.gain.exponentialRampToValueAtTime(0.005, now + start + duration);
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start(now + start);
+                    osc.stop(now + start + duration);
+                };
+                
+                playTone(523.25, 0, 0.15); // C5
+                playTone(659.25, 0.12, 0.15); // E5
+                playTone(783.99, 0.24, 0.15); // G5
+                playTone(1046.50, 0.36, 0.45); // C6
+            }
+        };
+
+        // --- Maze Engine Configuration ---
+        let currentLevel = 1; // 1단계부터 출발
+        const maxLevel = 10;  // 최종 단계를 10단계로 하향 고정
+        let username = "";    // 사용자 이름
+        let hintUsedThisStage = false; // 단계별 힌트 사용 차단 플래그
+
+        let config = {
+            rows: 11, // 1단계: 11, 레벨당 +2 (11, 13, 15, 17, 19, 21, 23, 25, 27, 29)
+            cols: 11
+        };
+
+        let maze = [];
+        let player = { r: 1, c: 1, dir: 0 }; 
+        let goal = { r: 0, c: 0 };
+        let hintPath = [];
+        let isPlaying = false;
+        let controlLock = true; // 대기상태(2초 팝업 기간 등) 중 키보드 조종 방지 플래그
+        let viewMode = '3D'; 
+
+        // Timer State
+        let timerInterval = null;
+        let startTime = null;
+        let elapsedTime = 0;
+
+        // Mouse & Touch Dragging State
+        let isDragging = false;
+        let lastDragX = 0;
+        let dragTotalMove = 0;
+        let touchStartX = 0;
+        let touchStartY = 0;
+        const swipeThreshold = 30;
+
+        // DOM Elements
+        const canvas2D = document.getElementById('canvas2D');
+        const ctx2D = canvas2D.getContext('2d');
+        const canvas3DContainer = document.getElementById('canvas3DContainer');
+        const gameContainer = document.getElementById('gameContainer');
+        const timerDisplay = document.getElementById('timerDisplay');
+        const virtualDpad = document.getElementById('virtualDpad');
+        const usernameInput = document.getElementById('usernameInput');
+        const inputWarning = document.getElementById('inputWarning');
+        const currentLevelDisplay = document.getElementById('currentLevelDisplay');
+        const mainCaptureArea = document.getElementById('mainCaptureArea');
+        
+        // Buttons
+        const btnView3D = document.getElementById('btnView3D');
+        const btnView2D = document.getElementById('btnView2D');
+        const btnStartGame = document.getElementById('btnStartGame');
+        const btnNextLevel = document.getElementById('btnNextLevel');
+        const btnRestart = document.getElementById('btnRestart');
+        const btnSaveImage = document.getElementById('btnSaveImage');
+        const btnViewImage = document.getElementById('btnViewImage');
+        const btnHint = document.getElementById('btnHint');
+        const btnFullscreen = document.getElementById('btnFullscreen');
+        
+        // Overlays
+        const tutorialOverlay = document.getElementById('tutorialOverlay');
+        const successOverlay = document.getElementById('successOverlay');
+        const stagePopupOverlay = document.getElementById('stagePopupOverlay');
+        const stagePopupTitle = document.getElementById('stagePopupTitle');
+        const clearTimeText = document.getElementById('clearTimeText');
+        const successTitle = document.getElementById('successTitle');
+
+        // Results Display
+        const resultName = document.getElementById('resultName');
+        const resultStage = document.getElementById('resultStage');
+        const resultTime = document.getElementById('resultTime');
+
+        // Three.js Core Objects
+        let renderer, scene, camera, playerGroup;
+        let mazeMeshes = [];
+        let floorMesh, goalMesh, hintLineMesh = null;
+        let targetRotation = 0;
+
+        // Initialize Three.js WebGL Renderer
+        function init3D() {
+            scene = new THREE.Scene();
+            
+            // 하늘 테마: 하늘색(Sky Blue) 배경 및 안개
+            scene.background = new THREE.Color(0x8ad5ff);
+            scene.fog = new THREE.FogExp2(0x8ad5ff, 0.12);
+
+            camera = new THREE.PerspectiveCamera(65, canvas3DContainer.clientWidth / canvas3DContainer.clientHeight, 0.01, 100);
+            
+            renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); 
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2.0));
+            renderer.setSize(canvas3DContainer.clientWidth, canvas3DContainer.clientHeight);
+            renderer.shadowMap.enabled = false; 
+            
+            canvas3DContainer.innerHTML = '';
+            canvas3DContainer.appendChild(renderer.domElement);
+
+            const ambientLight = new THREE.AmbientLight(0xffffff, 0.55);
+            scene.add(ambientLight);
+
+            const pointLight = new THREE.PointLight(0xffffff, 1.2, 8);
+            pointLight.position.set(0, 1.5, 0.5);
+            scene.add(pointLight);
+
+            playerGroup = new THREE.Group();
+            
+            // 주황색 원뿔대 캐릭터 디자인 (아래쪽 반지름이 3배)
+            const playerGeo = new THREE.CylinderGeometry(0.08, 0.24, 0.8, 16);
+            const playerMat = new THREE.MeshStandardMaterial({
+                color: 0xff9500, 
+                roughness: 0.15,
+                metalness: 0.5,
+                emissive: 0x331a00
+            });
+            const playerMesh = new THREE.Mesh(playerGeo, playerMat);
+            playerMesh.position.y = 0.4;
+            playerGroup.add(playerMesh);
+
+            // 방향 지시 꼬깔 모양 소형화
+            const dirGeo = new THREE.ConeGeometry(0.04, 0.15, 8);
+            const dirMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+            const dirMesh = new THREE.Mesh(dirGeo, dirMat);
+            dirMesh.rotation.x = Math.PI / 2;
+            dirMesh.position.set(0, 0.4, 0.15);
+            playerGroup.add(dirMesh);
+            
+            playerGroup.add(pointLight);
+            scene.add(playerGroup);
+
+            animate3D();
+        }
+
+        // Generate Maze using DFS Recursive Backtracker with Level-based scale
+        function generateMaze() {
+            const currentSize = 11 + (currentLevel - 1) * 2;
+            config.rows = currentSize;
+            config.cols = currentSize;
+
+            const rows = config.rows;
+            const cols = config.cols;
+            maze = Array(rows).fill().map(() => Array(cols).fill(1)); 
+
+            function isValid(r, c) {
+                return r > 0 && r < rows - 1 && c > 0 && c < cols - 1;
+            }
+
+            const rStack = [];
+            const cStack = [];
+            const startR = 1, startC = 1;
+            
+            maze[startR][startC] = 0;
+            rStack.push(startR);
+            cStack.push(startC);
+
+            while (rStack.length > 0) {
+                const currR = rStack[rStack.length - 1];
+                const currC = cStack[cStack.length - 1];
+
+                const neighbors = [];
+                const dirs = [
+                    [-2, 0], [2, 0], [0, -2], [0, 2]
+                ];
+
+                for (const [dr, dc] of dirs) {
+                    const nr = currR + dr;
+                    const nc = currC + dc;
+                    if (isValid(nr, nc) && maze[nr][nc] === 1) {
+                        neighbors.push([nr, nc, dr / 2, dc / 2]);
+                    }
+                }
+
+                if (neighbors.length > 0) {
+                    const [nextR, nextC, wallDr, wallDc] = neighbors[Math.floor(Math.random() * neighbors.length)];
+                    maze[currR + wallDr][currC + wallDc] = 0;
+                    maze[nextR][nextC] = 0;
+                    
+                    rStack.push(nextR);
+                    cStack.push(nextC);
+                } else {
+                    rStack.pop();
+                    cStack.pop();
+                }
+            }
+
+            player.r = 1;
+            player.c = 1;
+            player.dir = 0; 
+
+            goal.r = rows - 2;
+            goal.c = cols - 2;
+            while (maze[goal.r][goal.c] === 1) {
+                goal.r--;
+                if (goal.r < 1) {
+                    goal.r = rows - 2;
+                    goal.c--;
+                }
+            }
+
+            reconstruct3DScene();
+            
+            hintPath = [];
+            if (hintLineMesh) {
+                scene.remove(hintLineMesh);
+                hintLineMesh = null;
+            }
+            if (username === "조현지") {
+                toggleEasterEggHint(true);
+            }
+        }
+
+        // Build 3D Geometries with Requested Colors
+        function reconstruct3DScene() {
+            if (!scene) return;
+
+            mazeMeshes.forEach(mesh => scene.remove(mesh));
+            mazeMeshes = [];
+
+            if (floorMesh) scene.remove(floorMesh);
+            if (goalMesh) scene.remove(goalMesh);
+
+            const rCount = config.rows;
+            const cCount = config.cols;
+
+            // 벽 테마: 초록색 (Forest Green) 설정
+            const wallGeo = new THREE.BoxGeometry(1, 1.4, 1);
+            const wallMat = new THREE.MeshStandardMaterial({
+                color: 0x2a5c3a, 
+                roughness: 0.6,
+                metalness: 0.1,
+            });
+
+            for (let r = 0; r < rCount; r++) {
+                for (let c = 0; c < cCount; c++) {
+                    const posX = c - cCount / 2;
+                    const posZ = r - rCount / 2;
+
+                    if (maze[r][c] === 1) {
+                        const m = new THREE.Mesh(wallGeo, wallMat);
+                        m.position.set(posX, 0.7, posZ);
+                        scene.add(m);
+                        mazeMeshes.push(m);
+                    }
+                }
+            }
+
+            // 바닥 테마: 황토색 (Ochre) 설정
+            const floorGeo = new THREE.PlaneGeometry(cCount, rCount);
+            const floorMat = new THREE.MeshStandardMaterial({
+                color: 0xd4a373, 
+                roughness: 0.75
+            });
+            floorMesh = new THREE.Mesh(floorGeo, floorMat);
+            floorMesh.rotation.x = -Math.PI / 2;
+            floorMesh.position.set(-0.5, 0, -0.5);
+            scene.add(floorMesh);
+
+            // 도착점 테마: 노란색 (Yellow) 설정
+            const goalGeo = new THREE.BoxGeometry(0.55, 0.55, 0.55);
+            const goalMat = new THREE.MeshStandardMaterial({
+                color: 0xffcc00, 
+                emissive: 0x665200,
+                roughness: 0.15,
+                metalness: 0.6
+            });
+            goalMesh = new THREE.Mesh(goalGeo, goalMat);
+            goalMesh.position.set(goal.c - cCount / 2, 0.35, goal.r - rCount / 2);
+            scene.add(goalMesh);
+
+            updatePlayer3DTransform(true);
+        }
+
+        function updatePlayer3DTransform(immediate = false) {
+            if (!playerGroup) return;
+
+            const posX = player.c - config.cols / 2;
+            const posZ = player.r - config.rows / 2;
+
+            if (immediate) {
+                playerGroup.position.set(posX, 0, posZ);
+                playerGroup.rotation.y = player.dir;
+                targetRotation = player.dir;
+            } else {
+                targetRotation = player.dir;
+            }
+        }
+
+        // Adaptive camera tracking
+        function updateCamera() {
+            if (!playerGroup) return;
+
+            const idealCamPos = new THREE.Vector3();
+            if (viewMode === '3D') {
+                // 카메라 거리를 0.38로 밀착시켜 캐릭터 뒷벽 가림 현상을 제거
+                const behindX = -Math.sin(playerGroup.rotation.y) * 0.38;
+                const behindZ = -Math.cos(playerGroup.rotation.y) * 0.38;
+                
+                idealCamPos.set(playerGroup.position.x + behindX, 1.0, playerGroup.position.z + behindZ);
+                
+                const lookTarget = new THREE.Vector3(
+                    playerGroup.position.x + Math.sin(playerGroup.rotation.y) * 3,
+                    0.55,
+                    playerGroup.position.z + Math.cos(playerGroup.rotation.y) * 3
+                );
+                
+                camera.position.lerp(idealCamPos, 0.18);
+                camera.lookAt(lookTarget);
+            } else {
+                idealCamPos.set(-0.5, Math.max(config.rows, config.cols) * 0.95, -0.5);
+                camera.position.lerp(idealCamPos, 0.1);
+                camera.rotation.set(-Math.PI / 2, 0, 0);
+            }
+        }
+
+        function animate3D() {
+            requestAnimationFrame(animate3D);
+
+            if (playerGroup) {
+                const posX = player.c - config.cols / 2;
+                const posZ = player.r - config.rows / 2;
+                playerGroup.position.x += (posX - playerGroup.position.x) * 0.25;
+                playerGroup.position.z += (posZ - playerGroup.position.z) * 0.25;
+
+                let diffRot = targetRotation - playerGroup.rotation.y;
+                diffRot = Math.atan2(Math.sin(diffRot), Math.cos(diffRot));
+                playerGroup.rotation.y += diffRot * 0.25;
+            }
+
+            if (goalMesh) {
+                goalMesh.rotation.y += 0.015;
+                goalMesh.rotation.x += 0.005;
+            }
+
+            updateCamera();
+            renderer.render(scene, camera);
+        }
+
+        // Render 2D Canvas Map
+        function draw2D() {
+            if (viewMode !== '2D') return;
+
+            const w = canvas2D.width;
+            const h = canvas2D.height;
+            ctx2D.clearRect(0, 0, w, h);
+
+            // 상단 오버레이가 가리는 높이를 동적으로 정의
+            const topHUDOffset = 64; 
+            const availableHeight = h - topHUDOffset;
+
+            // 전체적인 바둑판 격자의 최적 크기 계산
+            const padding = 16;
+            const availableW = w - (padding * 2);
+            const availableH = availableHeight - (padding * 2);
+
+            // 미로가 찌그러지지 않고 완벽한 1:1 정사각 형태를 유지하게 스케일 계산
+            const cellSize = Math.min(availableW / config.cols, availableH / config.rows);
+            
+            // 격자가 한가운데 정렬되도록 오프셋 좌표 산출
+            const startX = (w - (cellSize * config.cols)) / 2;
+            const startY = topHUDOffset + (availableHeight - (cellSize * config.rows)) / 2;
+
+            // 미로 벽/길 그리기
+            for (let r = 0; r < config.rows; r++) {
+                for (let c = 0; c < config.cols; c++) {
+                    const x = startX + c * cellSize;
+                    const y = startY + r * cellSize;
+
+                    if (maze[r][c] === 1) {
+                        ctx2D.fillStyle = '#2a5c3a'; // 초록색 벽
+                    } else {
+                        ctx2D.fillStyle = '#d4a373'; // 황토색 길
+                    }
+                    ctx2D.fillRect(x, y, cellSize + 0.5, cellSize + 0.5);
+                }
+            }
+
+            // 흰색 길찾기 힌트 패널 드로잉 (조현지 혹은 5초 힌트 작동 시 표출)
+            if (hintPath.length > 0) {
+                ctx2D.strokeStyle = 'rgba(255, 255, 255, 0.85)';
+                ctx2D.lineWidth = Math.min(cellSize, cellSize) * 0.22;
+                ctx2D.lineCap = 'round';
+                ctx2D.lineJoin = 'round';
+                ctx2D.beginPath();
+                hintPath.forEach((pt, idx) => {
+                    const cx = startX + (pt.c + 0.5) * cellSize;
+                    const cy = startY + (pt.r + 0.5) * cellSize;
+                    if (idx === 0) ctx2D.moveTo(cx, cy);
+                    else ctx2D.lineTo(cx, cy);
+                });
+                ctx2D.stroke();
+            }
+
+            ctx2D.fillStyle = '#ffcc00';
+            ctx2D.beginPath();
+            const goalX = startX + (goal.c + 0.2) * cellSize;
+            const goalY = startY + (goal.r + 0.2) * cellSize;
+            ctx2D.roundRect(goalX, goalY, cellSize * 0.6, cellSize * 0.6, cellSize * 0.15);
+            ctx2D.fill();
+
+            // 주황색 플레이어
+            ctx2D.shadowColor = '#ff9500';
+            ctx2D.shadowBlur = 10;
+            ctx2D.fillStyle = '#ff9500';
+            ctx2D.beginPath();
+            const px = startX + (player.c + 0.5) * cellSize;
+            const py = startY + (player.r + 0.5) * cellSize;
+            ctx2D.arc(px, py, cellSize * 0.3, 0, Math.PI * 2);
+            ctx2D.fill();
+            ctx2D.shadowBlur = 0; 
+        }
+
+        // 5초간 길표시 힌트 띄우기 함수 (단계별 1회 전용)
+        function triggerFiveSecondHint() {
+            if (!isPlaying || controlLock || hintUsedThisStage) return;
+
+            hintUsedThisStage = true;
+            // 힌트 버튼 UI 비활성화 연출
+            btnHint.classList.add('opacity-40', 'cursor-not-allowed');
+            btnHint.classList.remove('hover:bg-white/10');
+
+            // 길찾기 가이드 실시간 생성 및 드로잉
+            const path = solveMaze();
+            if (path.length === 0) return;
+
+            hintPath = path;
+
+            // 3D 뷰 힌트선 그리기
+            if (viewMode === '3D') {
+                if (hintLineMesh) scene.remove(hintLineMesh);
+
+                const points = path.map(p => {
+                    return new THREE.Vector3(p.c - config.cols / 2, 0.05, p.r - config.rows / 2);
+                });
+
+                const lineGeo = new THREE.BufferGeometry().setFromPoints(points);
+                const lineMat = new THREE.LineBasicMaterial({
+                    color: 0xffffff, 
+                    linewidth: 5,
+                    transparent: true,
+                    opacity: 0.85
+                });
+                hintLineMesh = new THREE.Line(lineGeo, lineMat);
+                scene.add(hintLineMesh);
+            } else {
+                draw2D();
+            }
+
+            // 정확히 5초 뒤에 힌트 지우기 (단 이스터에그 '조현지' 상태가 아닐 때만 삭제 실행)
+            setTimeout(() => {
+                if (username !== "조현지") {
+                    hintPath = [];
+                    if (hintLineMesh) {
+                        scene.remove(hintLineMesh);
+                        hintLineMesh = null;
+                    }
+                    if (viewMode === '2D') {
+                        draw2D();
+                    }
+                }
+            }, 5000);
+        }
+
+        function solveMaze() {
+            const queue = [[{ r: player.r, c: player.c }]];
+            const visited = Array(config.rows).fill().map(() => Array(config.cols).fill(false));
+            visited[player.r][player.c] = true;
+
+            const dirs = [
+                [-1, 0], [1, 0], [0, -1], [0, 1]
+            ];
+
+            while (queue.length > 0) {
+                const path = queue.shift();
+                const current = path[path.length - 1];
+
+                if (current.r === goal.r && current.c === goal.c) {
+                    return path;
+                }
+
+                for (const [dr, dc] of dirs) {
+                    const nr = current.r + dr;
+                    const nc = current.c + dc;
+
+                    if (nr >= 0 && nr < config.rows && nc >= 0 && nc < config.cols) {
+                        if (maze[nr][nc] === 0 && !visited[nr][nc]) {
+                            visited[nr][nc] = true;
+                            queue.push([...path, { r: nr, c: nc }]);
+                        }
+                    }
+                }
+            }
+            return [];
+        }
+
+        function toggleEasterEggHint(forceOn = false) {
+            if (!isPlaying) return;
+            
+            if (!forceOn && hintPath.length > 0) {
+                hintPath = [];
+                if (hintLineMesh) {
+                    scene.remove(hintLineMesh);
+                    hintLineMesh = null;
+                }
+                draw2D();
+                return;
+            }
+
+            const path = solveMaze();
+            if (path.length === 0) return;
+
+            hintPath = path;
+
+            if (viewMode === '3D') {
+                if (hintLineMesh) scene.remove(hintLineMesh);
+
+                const points = path.map(p => {
+                    return new THREE.Vector3(p.c - config.cols / 2, 0.05, p.r - config.rows / 2);
+                });
+
+                const lineGeo = new THREE.BufferGeometry().setFromPoints(points);
+                const lineMat = new THREE.LineBasicMaterial({
+                    color: 0xffffff, 
+                    linewidth: 4,
+                    transparent: true,
+                    opacity: 0.8
+                });
+                hintLineMesh = new THREE.Line(lineGeo, lineMat);
+                scene.add(hintLineMesh);
+            } else {
+                draw2D();
+            }
+        }
+
+        function updateHint() {
+            hintPath = solveMaze();
+            if (viewMode === '3D') {
+                if (hintLineMesh) {
+                    const points = hintPath.map(p => new THREE.Vector3(p.c - config.cols / 2, 0.05, p.r - config.rows / 2));
+                    hintLineMesh.geometry.setFromPoints(points);
+                }
+            } else {
+                draw2D();
+            }
+        }
+
+        // Core moving logic (W/S/A/D Input Handler)
+        function movePlayer(action) {
+            if (!isPlaying || controlLock) return; 
+
+            if (viewMode === '2D') return;
+
+            // --- 3D 시선 기준 조작계 ---
+            let targetR = player.r;
+            let targetC = player.c;
+            let isMoving = false;
+
+            const forwardDr = Math.round(Math.cos(player.dir));
+            const forwardDc = Math.round(Math.sin(player.dir));
+
+            const rightDr = Math.round(Math.cos(player.dir + Math.PI / 2));
+            const rightDc = Math.round(Math.sin(player.dir + Math.PI / 2));
+
+            switch (action) {
+                case 'up': // 전진
+                    targetR += forwardDr;
+                    targetC += forwardDc;
+                    isMoving = true;
+                    break;
+                case 'down': // 후진
+                    targetR -= forwardDr;
+                    targetC -= forwardDc;
+                    isMoving = true;
+                    break;
+                case 'left': // 좌측 이동
+                    targetR += rightDr;
+                    targetC += rightDc;
+                    isMoving = true;
+                    break;
+                case 'right': // 우측 이동
+                    targetR -= rightDr;
+                    targetC -= rightDc;
+                    isMoving = true;
+                    break;
+            }
+
+            if (isMoving) {
+                if (maze[targetR] && maze[targetR][targetC] === 0) {
+                    player.r = targetR;
+                    player.c = targetC;
+                    
+                    SoundEffect.playStep();
+                    updatePlayer3DTransform();
+
+                    if (username === "조현지") {
+                        updateHint();
+                    } else {
+                        hintPath = [];
+                    }
+
+                    if (player.r === goal.r && player.c === goal.c) handleGameClear();
+                }
+            }
+        }
+
+        function startGame() {
+            isPlaying = true;
+            tutorialOverlay.classList.add('hidden');
+            successOverlay.classList.add('hidden');
+            successOverlay.classList.remove('opacity-100');
+            
+            elapsedTime = 0;
+            startTime = Date.now();
+            updateTimerDisplay();
+
+            if (timerInterval) clearInterval(timerInterval);
+            timerInterval = setInterval(() => {
+                elapsedTime = Math.floor((Date.now() - startTime) / 1000);
+                updateTimerDisplay();
+            }, 1000);
+        }
+
+        // 시간표시 포맷 hh:mm:ss 구조로 포매팅 보강
+        function formatTimeHMS(totalSeconds) {
+            const hours = String(Math.floor(totalSeconds / 3600)).padStart(2, '0');
+            const mins = String(Math.floor((totalSeconds % 3600) / 60)).padStart(2, '0');
+            const secs = String(totalSeconds % 60).padStart(2, '0');
+            return `${hours}:${mins}:${secs}`;
+        }
+
+        function updateTimerDisplay() {
+            timerDisplay.textContent = formatTimeHMS(elapsedTime);
+        }
+
+        function handleGameClear() {
+            isPlaying = false;
+            clearInterval(timerInterval);
+            SoundEffect.playSuccess();
+
+            // 데이터 갱신
+            resultName.textContent = username;
+            resultTime.textContent = formatTimeHMS(elapsedTime);
+
+            // 성공 결과창 타이틀을 'X단계 미로 탈출!' 로 동적 변경하도록 설정
+            successTitle.textContent = `${currentLevel}단계 미로 탈출!`;
+
+            if (currentLevel >= maxLevel) {
+                btnNextLevel.textContent = "모든 단계를 마쳤습니다";
+                btnNextLevel.className = "flex-1 px-4 py-2.5 rounded-full bg-zinc-800 text-zinc-500 font-bold text-xs cursor-not-allowed shadow-md";
+                btnNextLevel.disabled = true;
+            } else {
+                btnNextLevel.textContent = "다음 단계 진행";
+                btnNextLevel.className = "flex-1 px-4 py-2.5 rounded-full bg-yellow-400 hover:bg-yellow-500 text-black font-bold text-xs hover:scale-105 active:scale-95 transition-all duration-200 shadow-md";
+                btnNextLevel.disabled = false;
+            }
+
+            successOverlay.classList.remove('hidden');
+            setTimeout(() => {
+                successOverlay.classList.add('opacity-100');
+            }, 50);
+        }
+
+        // 프리 플로우 방식 - 레벨 도입 시 2초 알림창 띄우고 시작
+        function triggerStageStart() {
+            isPlaying = true;
+            controlLock = true; // 이동 잠금
+            tutorialOverlay.classList.add('hidden');
+            successOverlay.classList.add('hidden');
+            successOverlay.classList.remove('opacity-100');
+
+            // 각 단계 도입 시 힌트 사용 내역 리셋 및 버튼 활성화 복원
+            hintUsedThisStage = false;
+            btnHint.classList.remove('opacity-40', 'cursor-not-allowed');
+            btnHint.classList.add('hover:bg-white/10');
+
+            // 헤더 레벨 텍스트 변경 (STAGE X -> X단계)
+            currentLevelDisplay.textContent = `${currentLevel}단계`;
+
+            // 시작하기 팝업 설정 및 페이드인
+            stagePopupTitle.textContent = `${currentLevel} 단계`;
+            stagePopupOverlay.classList.remove('hidden');
+            stagePopupOverlay.classList.add('opacity-100');
+
+            // 2초 후 가동 시작
+            setTimeout(() => {
+                stagePopupOverlay.classList.add('hidden');
+                controlLock = false; // 잠금 해제
+
+                // 타이머 본격 시작
+                elapsedTime = 0;
+                startTime = Date.now();
+                updateTimerDisplay();
+
+                if (username === "조현지") {
+                    toggleEasterEggHint(true);
+                } else {
+                    hintPath = [];
+                    if (hintLineMesh) {
+                        scene.remove(hintLineMesh);
+                        hintLineMesh = null;
+                    }
+                }
+
+                if (timerInterval) clearInterval(timerInterval);
+                timerInterval = setInterval(() => {
+                    elapsedTime = Math.floor((Date.now() - startTime) / 1000);
+                    updateTimerDisplay();
+                }, 1000);
+
+            }, 2000);
+        }
+
+        // 이름 유효성 판단 후 첫 시작 진행
+        function handleStartButtonClick() {
+            const enteredName = usernameInput.value.trim();
+            if (!enteredName) {
+                inputWarning.classList.remove('hidden');
+                usernameInput.classList.add('animate-bounce');
+                setTimeout(() => usernameInput.classList.remove('animate-bounce'), 1000);
+                return;
+            }
+
+            inputWarning.classList.add('hidden');
+            username = enteredName; // 플레이어 이름 저장
+
+            generateMaze();
+            if (viewMode === '2D') draw2D();
+            triggerStageStart();
+        }
+
+        // 캡처용 캔버스 생성 공통 함수
+        function createCaptureCanvas() {
+            try {
+                const captureCanvas = document.createElement('canvas');
+                captureCanvas.width = renderer.domElement.width;
+                captureCanvas.height = renderer.domElement.height;
+                const ctx = captureCanvas.getContext('2d');
+
+                if (viewMode === '3D') {
+                    ctx.drawImage(renderer.domElement, 0, 0);
+                } else {
+                    ctx.drawImage(canvas2D, 0, 0);
+                }
+
+                ctx.fillStyle = 'rgba(0, 0, 0, 0.75)';
+                ctx.fillRect(0, 0, captureCanvas.width, captureCanvas.height);
+
+                ctx.fillStyle = '#ffffff';
+                ctx.font = 'bold 36px sans-serif';
+                ctx.textAlign = 'center';
+                ctx.fillText('KSMS MAZE ESCAPE RECORD', captureCanvas.width / 2, 120);
+
+                ctx.fillStyle = '#ff9500';
+                ctx.font = 'bold 24px sans-serif';
+                ctx.fillText(`★ ${currentLevel}단계 미로 탈출 성공! ★`, captureCanvas.width / 2, 180);
+
+                const boxW = 400;
+                const boxH = 150; // 완료 단계 제외로 박스 높이 축소
+                const boxX = (captureCanvas.width - boxW) / 2;
+                const boxY = 240;
+
+                ctx.strokeStyle = 'rgba(255, 255, 255, 0.15)';
+                ctx.lineWidth = 2;
+                ctx.fillStyle = 'rgba(22, 22, 24, 0.8)';
+                ctx.beginPath();
+                ctx.roundRect(boxX, boxY, boxW, boxH, 16);
+                ctx.fill();
+                ctx.stroke();
+
+                ctx.textAlign = 'left';
+                ctx.fillStyle = '#8e8e93';
+                ctx.font = '18px sans-serif';
+                ctx.fillText('도전자', boxX + 30, boxY + 55);
+                ctx.fillText('탈출 기록', boxX + 30, boxY + 110);
+
+                ctx.textAlign = 'right';
+                ctx.fillStyle = '#ffffff';
+                ctx.font = 'bold 18px sans-serif';
+                ctx.fillText(username, boxX + boxW - 30, boxY + 55);
+
+                ctx.fillStyle = '#ef4444';
+                ctx.fillText(formatTimeHMS(elapsedTime), boxX + boxW - 30, boxY + 110);
+
+                ctx.textAlign = 'center';
+                ctx.fillStyle = 'rgba(255,255,255,0.2)';
+                ctx.font = '12px sans-serif';
+                ctx.fillText('Designed by Apple Premium Concept', captureCanvas.width / 2, captureCanvas.height - 40);
+
+                return captureCanvas;
+            } catch (err) {
+                console.error(err);
+                alert('이미지 생성 중 오류가 발생했습니다.');
+                return null;
+            }
+        }
+
+        // 이미지 저장 버튼 - JPG 포맷 다운로드 트리거
+        function downloadImageAsJpg() {
+            const captureCanvas = createCaptureCanvas();
+            if (!captureCanvas) return;
+
+            const dataURL = captureCanvas.toDataURL('image/jpeg', 0.9);
+            const downloadLink = document.createElement('a');
+            downloadLink.href = dataURL;
+            downloadLink.download = `maze_escape_${username}_stage${currentLevel}.jpg`;
+            downloadLink.click();
+        }
+
+        // 이미지 보기 버튼 - 새 탭에서 열기
+        function viewImageInNewTab() {
+            const captureCanvas = createCaptureCanvas();
+            if (!captureCanvas) return;
+
+            const dataURL = captureCanvas.toDataURL('image/png');
+            const newWindow = window.open();
+            if (newWindow) {
+                newWindow.document.write(`
+                    <html>
+                    <head>
+                        <title>Maze Escape Record - ${username}</title>
+                        <style>
+                            body { background: #09090b; display: flex; flex-direction: column; justify-content: center; align-items: center; min-height: 100vh; margin: 0; font-family: sans-serif; color: #fff; }
+                            img { max-width: 90%; border-radius: 20px; box-shadow: 0 20px 40px rgba(0,0,0,0.5); border: 1px solid rgba(255,255,255,0.1); }
+                            p { margin-top: 20px; font-size: 14px; color: #8e8e93; }
+                        </style>
+                    </head>
+                    <body>
+                        <img src="${dataURL}" alt="Record" />
+                        <p>이미지를 우클릭하여 '다른 이름으로 저장'을 눌러 기록을 소장하세요.</p>
+                    </body>
+                    </html>
+                `);
+            } else {
+                alert('팝업 차단이 감지되었습니다. 새 탭을 열기 위해 브라우저 설정을 확인해주세요.');
+            }
+        }
+
+        // 브라우저 창 크기에 맞추어 16:9 고정 비율을 철저히 계산하고 가용 공간 최대 크기로 지정 (스크롤바 절대 방지)
+        function handleResize() {
+            const maxW = document.documentElement.clientWidth - 16; 
+            const maxH = document.documentElement.clientHeight - 16;
+
+            let targetW = maxW;
+            let targetH = maxW * (9 / 16);
+
+            // 가로 기준 비율이 가용 세로 높이를 초과할 때 보정연산 진행
+            if (targetH > maxH) {
+                targetH = maxH;
+                targetW = maxH * (16 / 9);
+            }
+
+            // 고정 비율 스타일 지정
+            mainCaptureArea.style.width = `${targetW}px`;
+            mainCaptureArea.style.height = `${targetH}px`;
+
+            const width = targetW;
+            const height = targetH;
+
+            canvas2D.width = width;
+            canvas2D.height = height;
+
+            if (renderer && camera) {
+                camera.aspect = width / height;
+                camera.updateProjectionMatrix();
+                renderer.setSize(width, height);
+            }
+
+            draw2D();
+        }
+
+        // HTML5 Fullscreen API 연동 지원 (가상 중앙 정렬 CSS와 환상적 결합 보장)
+        function toggleFullscreen() {
+            const fsDoc = document.body; 
+            const isFS = !!(document.fullscreenElement || document.webkitFullscreenElement || document.mozFullScreenElement || document.msFullscreenElement);
+
+            if (!isFS) {
+                if (fsDoc.requestFullscreen) {
+                    fsDoc.requestFullscreen().catch(err => {
+                        console.log(`전체화면 오류: ${err.message}`);
+                    });
+                } else if (fsDoc.webkitRequestFullscreen) {
+                    fsDoc.webkitRequestFullscreen();
+                } else if (fsDoc.mozRequestFullScreen) {
+                    fsDoc.mozRequestFullScreen();
+                } else if (fsDoc.msRequestFullscreen) {
+                    fsDoc.msRequestFullscreen();
+                }
+            } else {
+                if (document.exitFullscreen) {
+                    document.exitFullscreen();
+                } else if (document.webkitExitFullscreen) {
+                    document.webkitExitFullscreen();
+                } else if (document.mozCancelFullScreen) {
+                    document.mozCancelFullScreen();
+                } else if (document.msExitFullscreen) {
+                    document.msExitFullscreen();
+                }
+            }
+        }
+
+        function handleFullscreenChange() {
+            const isFS = !!(document.fullscreenElement || document.webkitFullscreenElement || document.mozFullScreenElement || document.msFullscreenElement);
+            const icon = btnFullscreen.querySelector('i');
+            if (isFS) {
+                icon.className = "fa-solid fa-minimize text-sm text-white";
+                btnFullscreen.classList.add('bg-white/10');
+            } else {
+                icon.className = "fa-solid fa-expand text-sm text-zinc-400";
+                btnFullscreen.classList.remove('bg-white/10');
+            }
+            setTimeout(handleResize, 100);
+        }
+
+        document.addEventListener('fullscreenchange', handleFullscreenChange);
+        document.addEventListener('webkitfullscreenchange', handleFullscreenChange);
+        document.addEventListener('mozfullscreenchange', handleFullscreenChange);
+        document.addEventListener('MSFullscreenChange', handleFullscreenChange);
+
+        function setupInputListeners() {
+            document.addEventListener('keydown', (e) => {
+                if (!isPlaying || controlLock) return;
+                if (viewMode === '2D') return;
+
+                switch (e.key) {
+                    case 'ArrowUp':
+                    case 'w':
+                    case 'W':
+                        movePlayer('up');
+                        break;
+                    case 'ArrowDown':
+                    case 's':
+                    case 'S':
+                        movePlayer('down');
+                        break;
+                    case 'ArrowLeft':
+                    case 'a':
+                    case 'A':
+                        movePlayer('left');
+                        break;
+                    case 'ArrowRight':
+                    case 'd':
+                    case 'D':
+                        movePlayer('right');
+                        break;
+                }
+            });
+
+            gameContainer.addEventListener('mousedown', (e) => {
+                if (!isPlaying || viewMode !== '3D' || controlLock) return;
+                isDragging = true;
+                lastDragX = e.clientX;
+                dragTotalMove = 0;
+            });
+
+            window.addEventListener('mousemove', (e) => {
+                if (!isDragging || viewMode !== '3D') return;
+                const deltaX = e.clientX - lastDragX;
+                lastDragX = e.clientX;
+                dragTotalMove += Math.abs(deltaX);
+
+                player.dir += deltaX * 0.007;
+                player.dir = Math.atan2(Math.sin(player.dir), Math.cos(player.dir));
+
+                updatePlayer3DTransform();
+                
+                if (username === "조현지") {
+                    updateHint();
+                }
+            });
+
+            window.addEventListener('mouseup', () => {
+                if (!isDragging) return;
+                isDragging = false;
+            });
+
+            gameContainer.addEventListener('touchstart', (e) => {
+                if (!isPlaying || controlLock) return;
+                const touch = e.touches[0];
+                isDragging = true;
+                lastDragX = touch.clientX;
+                touchStartX = touch.clientX;
+                touchStartY = touch.clientY;
+                dragTotalMove = 0;
+            }, { passive: true });
+
+            gameContainer.addEventListener('touchmove', (e) => {
+                if (!isDragging || !isPlaying || viewMode === '2D' || controlLock) return;
+
+                const touch = e.touches[0];
+
+                if (viewMode === '3D') {
+                    const deltaX = touch.clientX - lastDragX;
+                    lastDragX = touch.clientX;
+                    dragTotalMove += Math.abs(deltaX);
+
+                    player.dir += deltaX * 0.009;
+                    player.dir = Math.atan2(Math.sin(player.dir), Math.cos(player.dir));
+
+                    updatePlayer3DTransform();
+                    
+                    if (username === "조현지") {
+                        updateHint();
+                    }
+                }
+            }, { passive: true });
+
+            gameContainer.addEventListener('touchend', () => {
+                if (!isDragging) return;
+                isDragging = false;
+                touchStartX = 0;
+                touchStartY = 0;
+            }, { passive: true });
+
+            const dpadButtons = document.querySelectorAll('#virtualDpad button');
+            dpadButtons.forEach(btn => {
+                const handleDpadPress = (e) => {
+                    e.preventDefault();
+                    if (!isPlaying || viewMode === '2D' || controlLock) return;
+
+                    const dir = btn.getAttribute('data-dir');
+                    movePlayer(dir);
+                };
+                btn.addEventListener('touchstart', handleDpadPress, { passive: false });
+                btn.addEventListener('click', handleDpadPress);
+            });
+        }
+
+        function setupNavigation() {
+            btnView3D.addEventListener('click', () => {
+                viewMode = '3D';
+                btnView3D.className = "px-5 py-1.5 rounded-full text-xs font-semibold tracking-wide bg-white text-black shadow-md transition-all duration-300";
+                btnView2D.className = "px-5 py-1.5 rounded-full text-xs font-semibold tracking-wide text-zinc-400 hover:text-white transition-all duration-300";
+                
+                canvas2D.classList.add('hidden');
+                canvas3DContainer.classList.remove('hidden');
+                
+                virtualDpad.classList.remove('hidden');
+
+                hintPath = [];
+                if (hintLineMesh) {
+                    scene.remove(hintLineMesh);
+                    hintLineMesh = null;
+                }
+                updatePlayer3DTransform(true);
+                
+                if (username === "조현지") {
+                    toggleEasterEggHint(true);
+                }
+            });
+
+            btnView2D.addEventListener('click', () => {
+                viewMode = '2D';
+                btnView2D.className = "px-5 py-1.5 rounded-full text-xs font-semibold tracking-wide bg-white text-black shadow-md transition-all duration-300";
+                btnView3D.className = "px-5 py-1.5 rounded-full text-xs font-semibold tracking-wide text-zinc-400 hover:text-white transition-all duration-300";
+                
+                canvas3DContainer.classList.add('hidden');
+                canvas2D.classList.remove('hidden');
+                
+                virtualDpad.classList.add('hidden');
+
+                if (username === "조현지") {
+                    hintPath = solveMaze();
+                }
+                draw2D();
+            });
+
+            btnStartGame.addEventListener('click', handleStartButtonClick);
+
+            btnNextLevel.addEventListener('click', () => {
+                if (currentLevel >= maxLevel) return; 
+                currentLevel++;
+                generateMaze();
+                if (viewMode === '2D') draw2D();
+                triggerStageStart();
+            });
+
+            btnRestart.addEventListener('click', () => {
+                player.r = 1;
+                player.c = 1;
+                player.dir = 0;
+                updatePlayer3DTransform(true);
+                if (viewMode === '2D') draw2D();
+                triggerStageStart();
+            });
+
+            btnSaveImage.addEventListener('click', downloadImageAsJpg);
+            btnViewImage.addEventListener('click', viewImageInNewTab);
+            
+            // 신규 5초 정답 힌트 및 전체화면 이벤트 맵핑
+            btnHint.addEventListener('click', triggerFiveSecondHint);
+            btnFullscreen.addEventListener('click', toggleFullscreen);
+
+            window.addEventListener('resize', handleResize);
+            window.addEventListener('orientationchange', () => {
+                setTimeout(handleResize, 200);
+            });
+        }
+
+        window.onload = () => {
+            init3D();
+            generateMaze();
+            setupInputListeners();
+            setupNavigation();
+            setTimeout(handleResize, 150);
+        };
+    </script>
+</body>
+</html>
