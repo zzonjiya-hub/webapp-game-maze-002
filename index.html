@@ -140,10 +140,10 @@
 
         <!-- 우측 상단 HUD 패널 (힌트 버튼, 시간 표시, 전체화면 버튼 배치) - 세로 높이 h-10 일치화 -->
         <div class="absolute top-4 right-6 z-10 flex items-center gap-2 select-none">
-            <!-- 힌트 버튼 구조 간소화: 뱃지(1/1) 표시 요소를 제거하여 심플하게 '힌트(5초)'로 변경 -->
+            <!-- 힌트 버튼 구조: 뱃지 표시 없이 깔끔하게 '힌트(7초)' -->
             <button id="btnHint" class="glass-panel h-10 px-4 rounded-full flex items-center gap-1.5 text-zinc-300 hover:text-white hover:bg-white/10 active:scale-95 transition-all text-xs font-bold shadow-lg">
                 <i class="fa-regular fa-lightbulb text-yellow-400 text-sm animate-pulse"></i>
-                <span>힌트(5초)</span>
+                <span>힌트(7초)</span>
             </button>
 
             <!-- 오버레이형 인게임 시간표시 - 텍스트 및 프레임 확대, hh:mm:ss 적용 -->
@@ -188,16 +188,16 @@
             </div>
         </div>
 
-        <!-- [요청 반영] Center Guide Overlay (이름입력창과 시작 버튼만 남기고 모두 삭제 및 주황색 제목을 상단에 크게 고정) -->
-        <div id="tutorialOverlay" class="absolute inset-0 bg-black/85 backdrop-blur-md flex flex-col items-center justify-center p-4 text-center z-20 transition-all duration-500">
-            <!-- 주황색의 직관적이고 커다란 헤더 타이틀 -->
-            <h1 class="text-3xl md:text-4xl font-black text-orange-500 mb-6 tracking-tight drop-shadow-[0_4px_12px_rgba(251,146,60,0.2)] animate-pulse">
-                KSMS 미로 탈출 10단계
-            </h1>
-            
-            <div class="glass-panel w-full max-w-md p-6 rounded-3xl flex flex-col items-center shadow-2xl">
+        <!-- Center Guide Overlay (제목의 위치를 이름입력창 바로 위의 카드 내부 공간으로 이동) -->
+        <div id="tutorialOverlay" class="absolute inset-0 bg-black/85 backdrop-blur-md flex items-center justify-center p-4 text-center z-20 transition-all duration-500">
+            <div class="glass-panel w-full max-w-md p-8 rounded-3xl flex flex-col items-center shadow-2xl">
+                <!-- [요청 반영] 주황색 대형 타이틀을 팝업 카드 내부의 이름입력 필드 위쪽으로 안전하게 이전 배치 -->
+                <h1 class="text-2xl md:text-3xl font-black text-orange-500 mb-6 tracking-tight drop-shadow-[0_4px_12px_rgba(251,146,60,0.2)] animate-pulse text-center">
+                    KSMS 미로 탈출 10단계
+                </h1>
+
                 <!-- 사용자 이름 입력 폼 -->
-                <div class="w-full max-w-xs mb-5 relative">
+                <div class="w-full max-w-xs mb-6 relative">
                     <input type="text" id="usernameInput" placeholder="이름을 입력하세요" 
                            class="w-full px-4 py-2.5 rounded-xl bg-white/5 border border-white/10 text-white text-center text-sm placeholder-zinc-500 focus:outline-none focus:border-apple-accent focus:ring-1 focus:ring-apple-accent transition-all">
                     <div id="inputWarning" class="absolute -bottom-5 left-0 right-0 text-[10px] text-red-400 font-semibold hidden">
@@ -211,7 +211,7 @@
             </div>
         </div>
 
-        <!-- 성공 결과창 모달 크기 30% 축소 (w-full max-w-md 단일 글래스 팝업 카드로 재설계) -->
+        <!-- 성공 결과창 모달 (w-full max-w-md 단일 글래스 팝업 카드로 설계) -->
         <div id="successOverlay" class="absolute inset-0 bg-black/85 backdrop-blur-md flex items-center justify-center p-4 text-center z-20 hidden opacity-0 transition-all duration-500">
             <div class="glass-panel w-full max-w-md p-6 rounded-3xl flex flex-col items-center shadow-2xl">
                 <div class="w-14 h-14 rounded-full bg-apple-success/10 border border-apple-success/25 flex items-center justify-center mb-3 text-apple-success text-2xl shadow-xl animate-pulse">
@@ -226,7 +226,6 @@
                         <span class="text-zinc-400">도전자</span>
                         <span class="font-bold text-white text-right" id="resultName">홍길동</span>
                     </div>
-                    <!-- '완료 단계' 표시 행 요소를 깔끔하게 완전히 삭제 처리 -->
                     <div class="flex justify-between items-center pb-0.5">
                         <span class="text-zinc-400">탈출 기록</span>
                         <!-- 탈출 기록 시간을 빨간색(text-red-500)으로 표시 -->
@@ -682,7 +681,7 @@
                 }
             }
 
-            // 흰색 길찾기 힌트 패널 드로잉 (조현지 혹은 5초 힌트 작동 시 표출)
+            // 흰색 길찾기 힌트 패널 드로잉 (조현지 혹은 7초 힌트 작동 시 표출)
             if (hintPath.length > 0) {
                 ctx2D.strokeStyle = 'rgba(255, 255, 255, 0.85)';
                 ctx2D.lineWidth = Math.min(cellSize, cellSize) * 0.22;
@@ -717,7 +716,7 @@
             ctx2D.shadowBlur = 0; 
         }
 
-        // 5초간 길표시 힌트 띄우기 함수 (단계별 1회 전용)
+        // 7초간 힌트 작동 시간 갱신
         function triggerFiveSecondHint() {
             if (!isPlaying || controlLock || hintUsedThisStage) return;
 
@@ -753,7 +752,7 @@
                 draw2D();
             }
 
-            // 정확히 5초 뒤에 힌트 지우기 (단 이스터에그 '조현지' 상태가 아닐 때만 삭제 실행)
+            // 정확히 7초 뒤에 힌트 지우기 (단 이스터에그 '조현지' 상태가 아닐 때만 삭제 실행)
             setTimeout(() => {
                 if (username !== "조현지") {
                     hintPath = [];
@@ -765,7 +764,7 @@
                         draw2D();
                     }
                 }
-            }, 5000);
+            }, 7000); // 7초 설정 완료
         }
 
         function solveMaze() {
@@ -892,20 +891,23 @@
             }
 
             if (isMoving) {
-                if (maze[targetR] && maze[targetR][targetC] === 0) {
-                    player.r = targetR;
-                    player.c = targetC;
-                    
-                    SoundEffect.playStep();
-                    updatePlayer3DTransform();
+                // [벽 통과 오류 원천 방지 가드코드 강화]
+                if (targetR >= 0 && targetR < config.rows && targetC >= 0 && targetC < config.cols) {
+                    if (maze[targetR][targetC] === 0) {
+                        player.r = targetR;
+                        player.c = targetC;
+                        
+                        SoundEffect.playStep();
+                        updatePlayer3DTransform();
 
-                    if (username === "조현지") {
-                        updateHint();
-                    } else {
-                        hintPath = [];
+                        if (username === "조현지") {
+                            updateHint();
+                        } else {
+                            hintPath = [];
+                        }
+
+                        if (player.r === goal.r && player.c === goal.c) handleGameClear();
                     }
-
-                    if (player.r === goal.r && player.c === goal.c) handleGameClear();
                 }
             }
         }
@@ -1017,7 +1019,7 @@
             }, 2000);
         }
 
-        // 이름 유효성 판단 후 첫 시작 진행
+        // 이름 입력창에서 '시작하기' 버튼 누를 때 자동 전체화면(Full Screen) 진입 처리
         function handleStartButtonClick() {
             const enteredName = usernameInput.value.trim();
             if (!enteredName) {
@@ -1029,6 +1031,22 @@
 
             inputWarning.classList.add('hidden');
             username = enteredName; // 플레이어 이름 저장
+
+            // 자동 전체화면 진입 요청 (사용자 클릭 이벤트 핸들러 직속 연동으로 샌드박스 정책 우회 통과 가능)
+            try {
+                const fsDoc = document.body;
+                if (fsDoc.requestFullscreen) {
+                    fsDoc.requestFullscreen().catch(err => console.log(`전체화면 실패: ${err.message}`));
+                } else if (fsDoc.webkitRequestFullscreen) {
+                    fsDoc.webkitRequestFullscreen();
+                } else if (fsDoc.mozRequestFullScreen) {
+                    fsDoc.mozRequestFullScreen();
+                } else if (fsDoc.msRequestFullscreen) {
+                    fsDoc.msRequestFullscreen();
+                }
+            } catch (err) {
+                console.warn("자동 전체화면이 환경 요인으로 제한되었습니다.", err);
+            }
 
             generateMaze();
             if (viewMode === '2D') draw2D();
@@ -1265,7 +1283,8 @@
                 lastDragX = e.clientX;
                 dragTotalMove += Math.abs(deltaX);
 
-                player.dir += deltaX * 0.007;
+                // 마우스 좌우 시선 회전 방향을 반대로 역산 처리 (드래그하는 손과 시선 방향 일치화)
+                player.dir -= deltaX * 0.007; 
                 player.dir = Math.atan2(Math.sin(player.dir), Math.cos(player.dir));
 
                 updatePlayer3DTransform();
@@ -1300,7 +1319,8 @@
                     lastDragX = touch.clientX;
                     dragTotalMove += Math.abs(deltaX);
 
-                    player.dir += deltaX * 0.009;
+                    // 모바일 터치 드래그 좌우 시선 회전 방향을 반대로 역산 처리
+                    player.dir -= deltaX * 0.009; 
                     player.dir = Math.atan2(Math.sin(player.dir), Math.cos(player.dir));
 
                     updatePlayer3DTransform();
@@ -1393,7 +1413,7 @@
             btnSaveImage.addEventListener('click', downloadImageAsJpg);
             btnViewImage.addEventListener('click', viewImageInNewTab);
             
-            // 신규 5초 정답 힌트 및 전체화면 이벤트 맵핑
+            // 신규 7초 정답 힌트 및 전체화면 이벤트 맵핑
             btnHint.addEventListener('click', triggerFiveSecondHint);
             btnFullscreen.addEventListener('click', toggleFullscreen);
 
